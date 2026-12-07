@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VeriScan – Fake News Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1322;--panel:#151d33;--panel2:#1c2742;--line:#2a3658;--text:#e8ecf7;--mute:#93a0c0;--cyan:#38e0cf;--amber:#ffb84d;--coral:#ff5d6c;--green:#4be08a;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef2fb;--panel:#fff;--panel2:#e4eaf8;--line:#cfd8ee;--text:#121a30;--mute:#56648a;--cyan:#008f84;--amber:#b86b00;--coral:#d4283c;--green:#14864a;color-scheme:light}}
+:root[data-theme="light"]{--bg:#eef2fb;--panel:#fff;--panel2:#e4eaf8;--line:#cfd8ee;--text:#121a30;--mute:#56648a;--cyan:#008f84;--amber:#b86b00;--coral:#d4283c;--green:#14864a;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "DM Sans",system-ui,sans-serif;
+background-image:radial-gradient(circle at 15% -10%,rgba(56,224,207,.12),transparent 40%),radial-gradient(circle at 90% 10%,rgba(255,93,108,.08),transparent 35%)}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0 26px}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px "Bricolage Grotesque",sans-serif}
+.logo i{width:34px;height:34px;border-radius:10px;background:conic-gradient(from 200deg,var(--cyan),var(--amber),var(--coral),var(--cyan));display:grid;place-items:center;font-style:normal;color:#0d1322;font-size:18px}
+button{font:inherit;cursor:pointer}
+.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+.ghost:hover{border-color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.hero{padding:10px 0 28px;max-width:720px}
+.hero h1{font-size:clamp(38px,7vw,68px);font-weight:800;letter-spacing:-.02em}
+.hero p{color:var(--mute);font-size:18px;margin:14px 0 0}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+label{display:block;font-weight:700;margin-bottom:6px}
+textarea,input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit}
+textarea{min-height:190px;resize:vertical}
+input{margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.go{background:var(--cyan);color:#06201d;border:0;border-radius:12px;padding:12px 22px;font-weight:700}
+.go:hover{filter:brightness(1.08)}
+.chip{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip:hover{border-color:var(--amber)}
+.mute{color:var(--mute);font-size:14px}
+.gauge{position:relative;width:260px;max-width:100%;margin:0 auto}
+.gauge svg{width:100%;display:block}
+.gauge .num{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.num b{font:800 54px "Bricolage Grotesque",sans-serif;display:block;line-height:1}
+.verdict{text-align:center;font:800 24px "Bricolage Grotesque",sans-serif;margin-top:8px}
+.bars{margin-top:18px;display:grid;gap:12px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar .tr{height:8px;background:var(--bg);border-radius:8px;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:8px;transition:width .7s ease}
+.text{white-space:pre-wrap;word-wrap:break-word;line-height:1.9;background:var(--bg);border-radius:12px;padding:14px;border:1px solid var(--line);max-height:300px;overflow:auto}
+mark{border-radius:5px;padding:1px 4px;color:inherit}
+.m-sens{background:rgba(255,93,108,.28);border-bottom:2px solid var(--coral)}
+.m-cons{background:rgba(255,93,108,.2);border-bottom:2px dashed var(--coral)}
+.m-vague{background:rgba(255,184,77,.25);border-bottom:2px solid var(--amber)}
+.m-abs{background:rgba(255,184,77,.16);border-bottom:2px dotted var(--amber)}
+.m-click{background:rgba(255,93,108,.28);border-bottom:2px solid var(--coral)}
+.m-good{background:rgba(75,224,138,.22);border-bottom:2px solid var(--green)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0;font-size:13px;color:var(--mute)}
+.legend span mark{padding:0 8px}
+.flags{margin:14px 0 0;padding-left:18px;color:var(--mute)}
+.flags li{margin:3px 0}
+.hidden{display:none}
+section{margin-top:34px}
+section>h2{font-size:30px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.cols h3{font-size:19px;margin-bottom:6px}
+.cols p{margin:0;color:var(--mute);font-size:15px}
+.hist{display:grid;gap:8px}
+.hist div{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.pill{font-weight:700;white-space:nowrap}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:12px}
+.stats b{font:800 28px "Bricolage Grotesque",sans-serif;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><i>✓</i>VeriScan</div>
+  <button class="ghost" id="theme" aria-label="Switch colour theme">Switch theme</button>
+</header>
+
+<div class="hero">
+  <h1>Paste a headline. See what doesn’t add up.</h1>
+  <p>VeriScan reads a news article the way a fact-checker would: it flags loaded language, missing sources and shady domains, then gives a credibility score you can explain.</p>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <label for="url">Source link (optional)</label>
+    <input id="url" placeholder="https://example.com/article" autocomplete="off">
+    <label for="txt">Article or headline text</label>
+    <textarea id="txt" placeholder="Paste the news text here…"></textarea>
+    <div class="row">
+      <button class="go" id="scan">Scan article</button>
+      <button class="ghost" id="clear">Clear</button>
+      <span class="mute" id="wc">0 words</span>
+    </div>
+    <div class="row">
+      <span class="mute">Try a sample:</span>
+      <button class="chip" data-s="0">Viral forward</button>
+      <button class="chip" data-s="1">Wire report</button>
+      <button class="chip" data-s="2">Half-true post</button>
+    </div>
+  </div>
+
+  <div class="card" id="result" aria-live="polite">
+    <div id="empty" class="mute" style="text-align:center;padding:50px 10px">Your credibility report will appear here.<br>Pick a sample or paste your own text.</div>
+    <div id="out" class="hidden">
+      <div class="gauge">
+        <svg viewBox="0 0 200 110" aria-hidden="true">
+          <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--panel2)" stroke-width="16" stroke-linecap="round"/>
+          <path id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--cyan)" stroke-width="16" stroke-linecap="round" stroke-dasharray="252" stroke-dashoffset="252" style="transition:stroke-dashoffset .9s ease,stroke .4s"/>
+        </svg>
+        <div class="num"><b id="score">0</b><span class="mute">credibility / 100</span></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card hidden" id="detail" style="margin-top:20px">
+  <h2 style="font-size:24px;margin-bottom:10px">What the scanner found</h2>
+  <div class="text" id="marked"></div>
+  <div class="legend">
+    <span><mark class="m-sens">sensational</mark></span>
+    <span><mark class="m-cons">conspiracy tone</mark></span>
+    <span><mark class="m-click">clickbait</mark></span>
+    <span><mark class="m-vague">vague source</mark></span>
+    <span><mark class="m-abs">absolute claim</mark></span>
+    <span><mark class="m-good">credible signal</mark></span>
+  </div>
+  <ul class="flags" id="flags"></ul>
+  <div class="row"><button class="ghost" id="copy">Copy report</button><span class="mute" id="copied"></span></div>
+</div>
+
+<section>
+  <h2>Scan history</h2>
+  <div class="card">
+    <div class="stats"><div><b id="sTotal">0</b><span class="mute">articles scanned</span></div><div><b id="sFake" style="color:var(--coral)">0</b><span class="mute">flagged likely fake</span></div><div><b id="sAvg">–</b><span class="mute">average score</span></div></div>
+    <div class="hist" id="hist"></div>
+    <div class="row"><button class="ghost" id="wipe">Clear history</button></div>
+  </div>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <div class="cols">
+    <div class="card"><h3>1. Pre-process</h3><p>Text is cleaned, lower-cased and tokenised. The link is parsed to extract its domain.</p></div>
+    <div class="card"><h3>2. Extract features</h3><p>Pattern lexicons count sensational words, conspiracy phrases, vague attribution, absolute claims and credible-source phrases. CAPS ratio and “!” count are measured.</p></div>
+    <div class="card"><h3>3. Score</h3><p>A weighted rule model starts at a neutral base, subtracts risk points and adds trust points, then clamps to 0–100.</p></div>
+    <div class="card"><h3>4. Explain</h3><p>Every flagged phrase is highlighted in place, so the verdict is never a black box.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Project report notes</h2>
+  <div class="card scroll">
+    <table>
+      <tr><th>Objective</th><td>Build an explainable tool that helps readers judge whether a news item is credible.</td></tr>
+      <tr><th>Tech stack</th><td>HTML5, CSS3, vanilla JavaScript, Regular Expressions, localStorage (no backend needed).</td></tr>
+      <tr><th>Key features</th><td>Credibility score and gauge, highlighted evidence, domain check, five-factor breakdown, sample articles, scan history with stats, copyable report, light and dark theme.</td></tr>
+      <tr><th>Algorithm</th><td>Lexicon-based feature extraction with a weighted scoring function.</td></tr>
+      <tr><th>Limitations</th><td>Rules cannot verify facts. A well-written falsehood can score high, and a blunt true story can score low.</td></tr>
+      <tr><th>Future scope</th><td>Train a TF-IDF + Logistic Regression or BERT classifier on the LIAR / ISOT dataset, add Google Fact Check API lookups, a Hindi and regional-language model, and a browser extension.</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>VeriScan is a college mini project. Its score is a guide, not proof. Always check the original source.</footer>
+</div>
+
+<script>
+const LEX={
+sens:{cls:"m-sens",label:"sensational language",w:7,cap:28,re:/\b(shocking|unbelievable|miracle|bombshell|outrage(?:ous)?|exposed|destroyed|mind-?blowing|horrifying|scandal|banned|breaking|stunning|explosive|you won[’']t believe|they don[’']t want you to know)\b/gi},
+cons:{cls:"m-cons",label:"conspiracy tone",w:9,cap:27,re:/\b(hoax|deep state|mainstream media|wake up|sheeple|plandemic|globalist|crisis actor|cover[- ]?up|puppet masters?|hidden truth|media won[’']t tell)\b/gi},
+click:{cls:"m-click",label:"clickbait / forward pressure",w:10,cap:20,re:/\b(share (?:this )?before|forward this|share this|going viral|must read|like and share|urgent|before it[’']s deleted|send to everyone)\b/gi},
+vague:{cls:"m-vague",label:"vague or unnamed sources",w:6,cap:18,re:/\b(experts say|sources say|many people say|some say|it is said|insiders?|anonymous|a friend of|they say|people are saying|reportedly)\b/gi},
+abs:{cls:"m-abs",label:"absolute claims",w:3,cap:12,re:/\b(100%|guaranteed|proven|undeniable|everyone|nobody|always|never|cures?|instantly)\b/gi},
+good:{cls:"m-good",label:"credible signal",w:6,cap:24,re:/\b(according to|said in a statement|study published|researchers at|officials said|data from|press release|peer-reviewed|confirmed by|spokesperson|ministry|department of|in a report)\b/gi}
+};
+const TRUST=["reuters.com","apnews.com","bbc.com","bbc.co.uk","thehindu.com","who.int","nature.com","pib.gov.in","ndtv.com","indianexpress.com","timesofindia.indiatimes.com","isro.gov.in"];
+const SHADY=/(\.xyz|\.click|\.top$|viral|buzz|truth|exposed|patriot|news24|breaking[a-z]*\.|\.blogspot\.|\.wordpress\.)/i;
+const SAMPLES=[
+{u:"http://viral-truth-news24.xyz/post",t:"SHOCKING!!! Doctors EXPOSED: this miracle drink cures cancer 100% and the mainstream media doesn’t want you to know! Experts say big pharma is running a massive cover-up. Share this before it’s deleted, wake up people!!!"},
+{u:"https://www.reuters.com/world/india/sample",t:"The Reserve Bank of India kept its benchmark repo rate unchanged on Friday, according to a statement released by the central bank. Governor said inflation data from the statistics ministry showed price growth easing to 4.9% in October. Analysts at two brokerages had expected no change."},
+{u:"",t:"Everyone knows this new app is the best way to save money and it is proven to work. Some say the government is hiding the real numbers, but researchers at a university said in a report that users saved about 8% on average last year."}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+
+function domainOf(u){try{if(!u.trim())return"";return new URL(/^https?:/i.test(u)?u:"https://"+u).hostname.replace(/^www\./,"").toLowerCase()}catch(e){return null}}
+
+function analyse(text,url){
+  const words=(text.match(/\S+/g)||[]);const n=words.length;
+  const hits=[],counts={},flags=[];
+  for(const k in LEX){counts[k]=0;let m;const re=new RegExp(LEX[k].re.source,"gi");
+    while((m=re.exec(text))){counts[k]++;hits.push({s:m.index,e:m.index+m[0].length,k})}}
+  const caps=words.filter(w=>/^[A-Z]{3,}[!?.,]*$/.test(w)).length;
+  const capsRatio=n?caps/n:0;
+  const excl=(text.match(/!/g)||[]).length;
+  const hasNum=/\d/.test(text);
+  const quoted=/[“"][^”"]{8,}[”"]\s*(?:,|said|says)|\b(said|says)\b/i.test(text);
+  let risk=0,trust=0;
+  let lang=Math.min(LEX.sens.w*counts.sens,LEX.sens.cap)+Math.min(LEX.click.w*counts.click,LEX.click.cap);
+  let tone=Math.min(LEX.cons.w*counts.cons,LEX.cons.cap)+Math.min(LEX.abs.w*counts.abs,LEX.abs.cap);
+  let attrPen=Math.min(LEX.vague.w*counts.vague,LEX.vague.cap);
+  let attrGood=Math.min(LEX.good.w*counts.good,LEX.good.cap)+(quoted?4:0)+(hasNum?4:0);
+  let fmt=Math.min(capsRatio*100*1.5,15)+Math.min(excl*2,12);
+  let dom=domainOf(url),domScore=0,domNote="No link given";
+  if(dom===null){domNote="Link looks invalid"}
+  else if(dom){
+    if(TRUST.some(d=>dom===d||dom.endsWith("."+d))||/\.(gov|edu)(\.[a-z]{2})?$/.test(dom)){domScore=15;domNote=dom+" is a known reliable source"}
+    else if(SHADY.test(dom)){domScore=-15;domNote=dom+" has a suspicious domain pattern"}
+    else{domNote=dom+" is not in the trusted list (unverified)"}
+  }
+  let lenAdj=n<25?-8:(n>100?4:0);
+  let score=65-lang-tone-attrPen-fmt+attrGood+domScore+lenAdj;
+  score=Math.round(clamp(score,2,98));
+  if(counts.sens+counts.click)flags.push(counts.sens+counts.click+" sensational or clickbait phrase(s) found");
+  if(counts.cons)flags.push(counts.cons+" conspiracy-style phrase(s) found");
+  if(counts.vague)flags.push("Sources are vague or unnamed ("+counts.vague+")");
+  if(counts.abs)flags.push(counts.abs+" absolute claim(s) such as “always”, “proven”, “100%”");
+  if(caps>1)flags.push(caps+" ALL-CAPS word(s)");
+  if(excl>2)flags.push(excl+" exclamation marks");
+  if(counts.good)flags.push(counts.good+" credible attribution phrase(s) found (positive)");
+  if(n<25)flags.push("Very short text, so confidence is low");
+  if(dom!=="")flags.push(domNote);
+  if(!flags.length)flags.push("No strong warning signs found");
+  const bars=[
+    {t:"Sensational language",v:clamp(lang*2.2,0,100),bad:true},
+    {t:"Conspiracy and absolutes",v:clamp(tone*2.2,0,100),bad:true},
+    {t:"Formatting (CAPS, “!”)",v:clamp(fmt*4,0,100),bad:true},
+    {t:"Source attribution",v:clamp(50+attrGood*2-attrPen*3,0,100),bad:false},
+    {t:"Domain trust",v:dom?(domScore>0?95:domScore<0?10:50):50,bad:false}
+  ];
+  return{score,hits,bars,flags,n,dom};
+}
+function verdictOf(s){return s>=70?{t:"Likely credible",c:"var(--green)"}:s>=40?{t:"Needs verification",c:"var(--amber)"}:{t:"Likely fake",c:"var(--coral)"}}
+function highlight(text,hits){
+  hits.sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let pos=0;
+  for(const h of hits){if(h.s<pos)continue;out.push(esc(text.slice(pos,h.s)));
+    out.push('<mark class="'+LEX[h.k].cls+'" title="'+LEX[h.k].label+'">'+esc(text.slice(h.s,h.e))+"</mark>");pos=h.e}
+  out.push(esc(text.slice(pos)));return out.join("");
+}
+let last=null;
+function render(r,text,url){
+  last={r,text,url};
+  const v=verdictOf(r.score);
+  $("empty").classList.add("hidden");$("out").classList.remove("hidden");$("detail").classList.remove("hidden");
+  $("score").textContent=r.score;$("score").style.color=v.c;
+  const arc=$("arc");arc.style.stroke=v.c;arc.style.strokeDashoffset=252;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{arc.style.strokeDashoffset=252-252*r.score/100}));
+  $("verdict").textContent=v.t;$("verdict").style.color=v.c;
+  $("bars").innerHTML=r.bars.map(b=>{const col=b.bad?(b.v>55?"var(--coral)":b.v>25?"var(--amber)":"var(--green)"):(b.v>=65?"var(--green)":b.v>=40?"var(--amber)":"var(--coral)");
+    return '<div class="bar"><div class="t"><span>'+b.t+'</span><span class="mute">'+(b.bad?"risk ":"strength ")+Math.round(b.v)+'%</span></div><div class="tr"><i style="width:0;background:'+col+'" data-w="'+b.v+'"></i></div></div>'}).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#bars i").forEach(i=>i.style.width=i.dataset.w+"%")));
+  $("marked").innerHTML=highlight(text,r.hits.slice());
+  $("flags").innerHTML=r.flags.map(f=>"<li>"+esc(f)+"</li>").join("");
+  $("copied").textContent="";
+}
+/* history */
+function loadH(){try{return JSON.parse(localStorage.getItem("veriscan_h")||"[]")}catch(e){return[]}}
+function saveH(h){try{localStorage.setItem("veriscan_h",JSON.stringify(h))}catch(e){}}
+let H=loadH();
+function drawH(){
+  $("sTotal").textContent=H.length;
+  $("sFake").textContent=H.filter(x=>x.s<40).length;
+  $("sAvg").textContent=H.length?Math.round(H.reduce((a,x)=>a+x.s,0)/H.length):"–";
+  $("hist").innerHTML=H.length?H.map(x=>{const v=verdictOf(x.s);return '<div><span>'+esc(x.t)+'</span><span class="pill" style="color:'+v.c+'">'+x.s+" · "+v.t+"</span></div>"}).join(""):'<span class="mute">No scans yet. Your last 8 scans are kept on this device.</span>';
+}
+function scan(){
+  const text=$("txt").value.trim();
+  if(!text){$("txt").focus();$("empty").textContent="Add some text first, then press Scan article.";return}
+  const url=$("url").value.trim();const r=analyse(text,url);render(r,text,url);
+  H.unshift({t:text.length>60?text.slice(0,60)+"…":text,s:r.score});H=H.slice(0,8);saveH(H);drawH();
+  $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("scan").onclick=scan;
+$("clear").onclick=()=>{$("txt").value="";$("url").value="";$("wc").textContent="0 words"};
+$("txt").addEventListener("input",()=>{$("wc").textContent=(($("txt").value.match(/\S+/g)||[]).length)+" words"});
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const s=SAMPLES[+b.dataset.s];$("txt").value=s.t;$("url").value=s.u;$("txt").dispatchEvent(new Event("input"));scan()});
+$("wipe").onclick=()=>{H=[];saveH(H);drawH()};
+$("copy").onclick=async()=>{
+  if(!last)return;const v=verdictOf(last.r.score);
+  const rep="VeriScan report\nScore: "+last.r.score+"/100 ("+v.t+")\nFindings:\n- "+last.r.flags.join("\n- ");
+  try{await navigator.clipboard.writeText(rep);$("copied").textContent="Report copied"}catch(e){$("copied").textContent="Copy is blocked here. Select the findings above instead."}
+};
+$("theme").onclick=()=>{const d=document.documentElement;const dark=d.dataset.theme?d.dataset.theme==="dark":!matchMedia("(prefers-color-scheme:light)").matches;d.dataset.theme=dark?"light":"dark"};
+drawH();
+</script>
+</body>
+</html>
